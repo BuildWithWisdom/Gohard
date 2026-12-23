@@ -9,7 +9,7 @@ async function testMemoryEngine() {
   const testCourseId = 'course-ai-engineering';
 
   if (process.env.DATABASE_URL) {
-    console.log('Connecting to NeonDB database...');
+    console.log('Connecting to PostgreSQL database...');
     await prisma.user.upsert({
       where: { id: testUserId },
       create: { id: testUserId, email: `${testUserId}@gohard.ai`, name: 'Wisdom', passwordHash: '$2a$10$defaultMockPasswordHashForLegacySystemUser' },

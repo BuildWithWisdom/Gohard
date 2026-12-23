@@ -34,7 +34,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     let isMounted = true;
     const fetchModels = async () => {
       try {
-        const HONO_API_URL = import.meta.env.VITE_HONO_API_URL || 'http://localhost:8787';
+        const HONO_API_URL = import.meta.env.VITE_HONO_API_URL || 'http://localhost:3000';
         const res = await fetch(`${HONO_API_URL}/api/chat/models`);
         if (res.ok) {
           const data = await res.json();

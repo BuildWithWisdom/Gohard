@@ -11,7 +11,7 @@ import { AnimationPreviewPage } from './components/preview/AnimationPreviewPage'
 import { AuthScreen } from './components/AuthScreen';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ChatMessage, Conversation, ThemeMode } from './types';
-import { getModelById } from './models';
+import { DEFAULT_MODEL_ID, getModelById } from './models';
 import { streamLLMMessage, fetchUserConversations } from './services/llmService';
 import { fetchUserCourses, UserCourseSummary } from './services/courseService';
 import './theme.css';
@@ -19,7 +19,7 @@ import './theme.css';
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [theme, setTheme] = useState<ThemeMode>('dark');
-  const [selectedModel, setSelectedModel] = useState<string>('nvidia/nemotron-3-nano-30b-a3b');
+  const [selectedModel, setSelectedModel] = useState<string>(DEFAULT_MODEL_ID);
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({});
   const [streamingMap, setStreamingMap] = useState<Record<string, boolean>>({});
   const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 768);

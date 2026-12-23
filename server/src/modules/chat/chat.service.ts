@@ -3,7 +3,7 @@ import { env } from 'hono/adapter';
 import { prisma } from '../../db/client';
 import { buildSystemPrompt } from '../../prompts/promptBuilder';
 import { PersonaId } from '../../prompts/types';
-import { MODEL_GROUPS } from '../../models';
+import { DEFAULT_MODEL_ID, getDashScopeConfig } from '../../config/ai';
 import { Bindings } from '../../types';
 import { analystEngine } from '../memory/analystEngine';
 import { memoryManager } from '../memory/memoryManager';
@@ -114,7 +114,7 @@ export class ChatService {
       params.title ||
       (params.userContent.length > 40 ? `${params.userContent.slice(0, 40)}...` : params.userContent) ||
       'New Chat';
-    const modelId = params.modelId || 'nvidia/nemotron-3-nano-30b-a3b';
+    const modelId = params.modelId || DEFAULT_MODEL_ID;
 
     let conversationId = params.conversationId;
     if (!conversationId) {
@@ -167,30 +167,26 @@ export class ChatService {
     return { success: true };
   }
   async handleStreamChat(c: Context<{ Bindings: Bindings }>, input: StreamChatInput) {
-    const environment = env<{ CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFLARE_API_TOKEN?: string; CLOUDFLARE_GATEWAY_ID?: string }>(c);
-    const accountId = environment.CLOUDFLARE_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID;
-    const apiToken = environment.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_TOKEN;
-    const gatewayId = environment.CLOUDFLARE_GATEWAY_ID || process.env.CLOUDFLARE_GATEWAY_ID || 'ai-engineer';
+    const environment = env<{ DASHSCOPE_API_KEY?: string; DASHSCOPE_BASE_URL?: string }>(c);
+    const dashScopeConfig = getDashScopeConfig({
+      apiKey: environment.DASHSCOPE_API_KEY,
+      baseUrl: environment.DASHSCOPE_BASE_URL,
+    });
 
-    console.log('[Hono Server] Account ID:', accountId ? 'FOUND' : 'MISSING', 'API Token:', apiToken ? 'FOUND' : 'MISSING');
-
-    if (!accountId || !apiToken) {
-      console.error('[Hono Server Error] Missing Cloudflare API credentials in environment!');
+    if (!dashScopeConfig) {
+      console.error('[Hono Server Error] Missing DASHSCOPE_API_KEY in environment!');
       return c.json(
         {
           error:
-            'Missing Cloudflare API credentials. Please set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in server configuration or .env file.',
+            'Missing DashScope API key. Please set DASHSCOPE_API_KEY in server configuration or .env file.',
         },
         500
       );
     }
 
-    const selectedModel = input.modelName || 'deepseek-ai/deepseek-v4-pro';
-    const allModels = MODEL_GROUPS.flatMap((group) => group.models);
-    const foundModel = allModels.find((m) => m.id === selectedModel);
-    const resolvedProviderSlug = input.providerSlug || foundModel?.providerSlug || 'custom-nvidia';
+    const selectedModel = input.modelName || DEFAULT_MODEL_ID;
 
-    console.log('[Hono Server] Incoming chat request:', { selectedModel, resolvedProviderSlug, messageCount: input.messages.length });
+    console.log('[Hono Server] Incoming chat request:', { selectedModel, messageCount: input.messages.length });
 
     const lastUserMessage = input.messages.filter((m) => m.role === 'user').pop()?.content || '';
     const userId = input.userId || 'user-default';
@@ -223,15 +219,15 @@ export class ChatService {
       ...sanitizedMessages,
     ];
 
-    const gatewayUrl = `https://gateway.ai.cloudflare.com/v1/${accountId}/${gatewayId}/${resolvedProviderSlug}/v1/chat/completions`;
-    console.log('[Hono Server] Dispatching to Gateway URL:', gatewayUrl);
+    const completionUrl = `${dashScopeConfig.baseUrl}/chat/completions`;
+    console.log('[Hono Server] Dispatching to DashScope URL:', completionUrl);
 
     try {
-      const fetchResponse = await fetch(gatewayUrl, {
+      const fetchResponse = await fetch(completionUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'cf-aig-authorization': `Bearer ${apiToken}`,
+          Authorization: `Bearer ${dashScopeConfig.apiKey}`,
         },
         body: JSON.stringify({
           model: selectedModel,
@@ -241,11 +237,11 @@ export class ChatService {
       });
 
       if (!fetchResponse.ok || !fetchResponse.body) {
-        const errorText = await fetchResponse.text().catch(() => 'Unknown gateway error');
-        console.error(`[Cloudflare AI Gateway Error Response]: Status ${fetchResponse.status} - ${errorText}`);
+        const errorText = await fetchResponse.text().catch(() => 'Unknown DashScope error');
+        console.error(`[DashScope Error Response]: Status ${fetchResponse.status} - ${errorText}`);
         return c.json(
           {
-            error: `Cloudflare AI Gateway request failed [${fetchResponse.status}]: ${errorText}`,
+            error: `DashScope request failed [${fetchResponse.status}]: ${errorText}`,
           },
           fetchResponse.status as any
         );
@@ -278,7 +274,6 @@ export class ChatService {
             userMessage: lastUserMessage,
             assistantResponse: accumulatedAssistantText,
             modelName: selectedModel,
-            providerSlug: resolvedProviderSlug,
           })
           .catch((err) => console.error('[Hono Server] Background memory analysis error:', err));
       };

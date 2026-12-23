@@ -11,9 +11,8 @@
     "outDir": "dist",
     "moduleResolution": "node",
     "resolveJsonModule": true,
-    "jsx": "react-jsx",
-    "paths": {
-      "@prisma/client": ["./server/node_modules/@prisma/client"]
-    }
-  }
+    "jsx": "react-jsx"
+  },
+  "include": ["src", "vite.config.ts"],
+  "exclude": ["server", "dist", "node_modules"]
 }

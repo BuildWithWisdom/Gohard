@@ -1,9 +1,11 @@
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [vector]
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 model User {
@@ -151,7 +153,7 @@ model SemanticMemory {
   category       MemoryCategory           @default(EXPLANATION)
   concept        String
   content        String
-  embedding      Unsupported("vector(384)")
+  embedding      Unsupported("vector(1024)")
   metadata       Json?
 
   createdAt      DateTime                 @default(now())

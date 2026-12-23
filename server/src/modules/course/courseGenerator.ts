@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_MODEL_ID, getDashScopeConfig } from '../../config/ai';
 
 export const CourseCurriculumSchema = z.object({
   courseTitle: z.string().describe('Engaging and clear title for the generated course'),
@@ -43,14 +44,11 @@ export interface GenerateLessonContentParams {
 
 export class CourseGenerator {
   async generateCurriculum(params: GenerateCurriculumParams): Promise<GeneratedCurriculum> {
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-    const gatewayId = process.env.CLOUDFLARE_GATEWAY_ID || 'ai-engineer';
-    const providerSlug = params.providerSlug || 'custom-nvidia';
-    const selectedModel = params.modelName || 'nvidia/nemotron-3-nano-30b-a3b';
+    const dashScopeConfig = getDashScopeConfig();
+    const selectedModel = params.modelName || DEFAULT_MODEL_ID;
 
-    if (!accountId || !apiToken) {
-      throw new Error('Cloudflare API credentials missing in environment.');
+    if (!dashScopeConfig) {
+      throw new Error('DASHSCOPE_API_KEY is missing in environment.');
     }
 
     const systemPrompt =
@@ -90,13 +88,13 @@ export class CourseGenerator {
       `- Preferred Explanation Style: ${params.style}\n\n` +
       `Generate the full structured course curriculum JSON matching the exact schema specified above.`;
 
-    const gatewayUrl = `https://gateway.ai.cloudflare.com/v1/${accountId}/${gatewayId}/${providerSlug}/v1/chat/completions`;
+    const completionUrl = `${dashScopeConfig.baseUrl}/chat/completions`;
 
-    const response = await fetch(gatewayUrl, {
+    const response = await fetch(completionUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'cf-aig-authorization': `Bearer ${apiToken}`,
+        Authorization: `Bearer ${dashScopeConfig.apiKey}`,
       },
       body: JSON.stringify({
         model: selectedModel,
@@ -109,7 +107,7 @@ export class CourseGenerator {
 
     if (!response.ok) {
       const errText = await response.text().catch(() => 'Unknown error');
-      throw new Error(`AI Gateway Error [${response.status}]: ${errText}`);
+      throw new Error(`DashScope API Error [${response.status}]: ${errText}`);
     }
 
     const payload = (await response.json()) as any;
@@ -139,14 +137,11 @@ export class CourseGenerator {
   }
 
   async generateLessonMarkdown(params: GenerateLessonContentParams): Promise<string> {
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-    const gatewayId = process.env.CLOUDFLARE_GATEWAY_ID || 'ai-engineer';
-    const providerSlug = params.providerSlug || 'custom-nvidia';
-    const selectedModel = params.modelName || 'nvidia/nemotron-3-nano-30b-a3b';
+    const dashScopeConfig = getDashScopeConfig();
+    const selectedModel = params.modelName || DEFAULT_MODEL_ID;
 
-    if (!accountId || !apiToken) {
-      throw new Error('Cloudflare API credentials missing in environment.');
+    if (!dashScopeConfig) {
+      throw new Error('DASHSCOPE_API_KEY is missing in environment.');
     }
 
     const systemPrompt =
@@ -168,13 +163,13 @@ export class CourseGenerator {
       `[Preferred Style]: ${params.style}\n\n` +
       `Write the complete interactive lesson markdown guide now.`;
 
-    const gatewayUrl = `https://gateway.ai.cloudflare.com/v1/${accountId}/${gatewayId}/${providerSlug}/v1/chat/completions`;
+    const completionUrl = `${dashScopeConfig.baseUrl}/chat/completions`;
 
-    const response = await fetch(gatewayUrl, {
+    const response = await fetch(completionUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'cf-aig-authorization': `Bearer ${apiToken}`,
+        Authorization: `Bearer ${dashScopeConfig.apiKey}`,
       },
       body: JSON.stringify({
         model: selectedModel,
@@ -187,7 +182,7 @@ export class CourseGenerator {
 
     if (!response.ok) {
       const errText = await response.text().catch(() => 'Unknown error');
-      throw new Error(`AI Gateway Error [${response.status}]: ${errText}`);
+      throw new Error(`DashScope API Error [${response.status}]: ${errText}`);
     }
 
     const payload = (await response.json()) as any;

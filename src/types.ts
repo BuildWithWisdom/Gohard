@@ -15,13 +15,3 @@ export interface Conversation {
   updatedAt?: string;
   messages: ChatMessage[];
 }
-
-declare global {
-  interface Window {
-    electronAPI?: {
-      platform?: string;
-    };
-  }
-}
-
-export {};

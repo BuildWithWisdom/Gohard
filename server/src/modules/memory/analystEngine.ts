@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_MODEL_ID, getDashScopeConfig } from '../../config/ai';
 import { memoryManager } from './memoryManager';
 
 export const MemoryExtractionSchema = z.object({
@@ -47,14 +48,11 @@ export interface AnalyzeTurnParams {
 
 export class AnalystEngine {
   async extractAndApplyMemory(params: AnalyzeTurnParams): Promise<void> {
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-    const gatewayId = process.env.CLOUDFLARE_GATEWAY_ID || 'ai-engineer';
-    const providerSlug = params.providerSlug || 'custom-stepfun';
-    const selectedModel = params.modelName || 'step-3.7-flash';
+    const dashScopeConfig = getDashScopeConfig();
+    const selectedModel = params.modelName || DEFAULT_MODEL_ID;
 
-    if (!accountId || !apiToken) {
-      console.warn('[AnalystEngine] Missing Cloudflare credentials. Memory extraction skipped.');
+    if (!dashScopeConfig) {
+      console.warn('[AnalystEngine] Missing DASHSCOPE_API_KEY. Memory extraction skipped.');
       return;
     }
 
@@ -76,14 +74,14 @@ export class AnalystEngine {
       { role: 'user', content: `[User Message]: ${params.userMessage}\n[Assistant Response]: ${params.assistantResponse}` },
     ];
 
-    const gatewayUrl = `https://gateway.ai.cloudflare.com/v1/${accountId}/${gatewayId}/${providerSlug}/v1/chat/completions`;
+    const completionUrl = `${dashScopeConfig.baseUrl}/chat/completions`;
 
     try {
-      const response = await fetch(gatewayUrl, {
+      const response = await fetch(completionUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'cf-aig-authorization': `Bearer ${apiToken}`,
+          Authorization: `Bearer ${dashScopeConfig.apiKey}`,
         },
         body: JSON.stringify({
           model: selectedModel,
@@ -93,7 +91,7 @@ export class AnalystEngine {
       });
 
       if (!response.ok) {
-        console.error(`[AnalystEngine] Gateway error [${response.status}]`);
+        console.error(`[AnalystEngine] DashScope error [${response.status}]`);
         return;
       }
 
