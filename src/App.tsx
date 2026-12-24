@@ -536,8 +536,29 @@ const AppContent: React.FC = () => {
     return activeLessonMeta?.title || '';
   }, [activeLessonMeta]);
 
+  useEffect(() => {
+    if (!isAuthLoading && isAuthenticated && location.pathname === '/login') {
+      navigate('/', { replace: true });
+    }
+  }, [isAuthLoading, isAuthenticated, location.pathname, navigate]);
+
   if (isAuthLoading) {
-    return null;
+    return (
+      <div
+        style={{
+          width: '100vw',
+          height: '100vh',
+          background: '#06080b',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#94a3b8',
+          fontSize: '14px',
+        }}
+      >
+        Loading Gohard...
+      </div>
+    );
   }
 
   if (location.pathname === '/login' || (!isAuthenticated && showAuthGate)) {

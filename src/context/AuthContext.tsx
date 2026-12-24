@@ -62,25 +62,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const login = async (payload: LoginPayload) => {
-    setIsLoading(true);
-    try {
-      const res = await loginUser(payload);
-      setUser(res.user);
-      setToken(res.token);
-    } finally {
-      setIsLoading(false);
-    }
+    const res = await loginUser(payload);
+    setUser(res.user);
+    setToken(res.token);
   };
 
   const register = async (payload: RegisterPayload) => {
-    setIsLoading(true);
-    try {
-      const res = await registerUser(payload);
-      setUser(res.user);
-      setToken(res.token);
-    } finally {
-      setIsLoading(false);
-    }
+    const res = await registerUser(payload);
+    setUser(res.user);
+    setToken(res.token);
   };
 
   const logout = () => {
@@ -90,14 +80,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const updateProfile = async (payload: UpdateProfilePayload) => {
-    setIsLoading(true);
-    try {
-      const res = await updateUserProfile(payload);
-      setUser(res.user);
-      setToken(res.token);
-    } finally {
-      setIsLoading(false);
-    }
+    const res = await updateUserProfile(payload);
+    setUser(res.user);
+    setToken(res.token);
   };
 
   const changePassword = async (payload: ChangePasswordPayload) => {
