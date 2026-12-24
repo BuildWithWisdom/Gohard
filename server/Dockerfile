@@ -27,6 +27,9 @@ RUN npm ci
 # Copy application code
 COPY . .
 
+# Generate Prisma Client for the container runtime
+RUN npx prisma generate
+
 
 # Final stage for app image
 FROM base

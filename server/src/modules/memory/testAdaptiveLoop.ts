@@ -53,7 +53,7 @@ async function testAdaptiveLoop() {
     content: 'Analogy: Never mutate React state objects directly; treat state objects like frozen records and create new updated copies.',
   });
 
-  console.log('Recorded course weakness and semantic memory in NeonDB.');
+  console.log('Recorded course weakness and semantic memory in PostgreSQL.');
 
   // 3. Interaction 2: Student asks question in Lesson 2
   console.log('\n3. Interaction 2: Student asks question in Lesson 2...');

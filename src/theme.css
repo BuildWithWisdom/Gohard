@@ -115,20 +115,17 @@ body,
   align-items: center;
   justify-content: space-between;
   background-color: #06080b;
-  -webkit-app-region: drag;
 }
 
 .global-header-left {
   display: flex;
   align-items: center;
-  -webkit-app-region: no-drag;
 }
 
 .global-header-right {
   display: flex;
   align-items: center;
   gap: 8px;
-  -webkit-app-region: no-drag;
 }
 
 .global-header-btn {
@@ -142,7 +139,6 @@ body,
   align-items: center;
   justify-content: center;
   transition: background-color 0.15s ease, color 0.15s ease;
-  -webkit-app-region: no-drag;
 }
 
 .global-header-btn:hover {
@@ -1099,7 +1095,6 @@ body,
 
 .chat-title-dropdown-container {
   position: relative;
-  -webkit-app-region: no-drag;
 }
 
 .chat-title-wrapper-btn {
@@ -1112,7 +1107,6 @@ body,
   padding: 4px 8px;
   border-radius: 6px;
   transition: background-color 0.15s ease;
-  -webkit-app-region: no-drag;
   max-width: 100%;
   overflow: hidden;
 }
@@ -1223,7 +1217,6 @@ body,
   align-items: center;
   justify-content: center;
   transition: all 0.15s ease;
-  -webkit-app-region: no-drag;
 }
 
 .chat-action-btn:hover {
@@ -1240,7 +1233,6 @@ body,
 
 .chat-more-dropdown-container {
   position: relative;
-  -webkit-app-region: no-drag;
 }
 
 .chat-more-menu {

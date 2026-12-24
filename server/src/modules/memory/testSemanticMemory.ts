@@ -8,8 +8,7 @@ async function testSemanticMemory() {
   const testUserId = 'user-wisdom-semantic-test';
   const testCourseId = 'course-react-advanced';
 
-  // 1. Test 384-Dimensional Embedding Generation
-  console.log('1. Generating 384-dimensional vector embedding...');
+  console.log('1. Generating 1024-dimensional vector embedding...');
   const sampleText = 'React batches state updates inside event handlers to optimize rendering performance.';
   const embedding = await embeddingService.generateEmbedding(sampleText);
   console.log(`Generated Vector Dimensions: ${embedding.length}`);

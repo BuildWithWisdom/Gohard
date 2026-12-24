@@ -1,33 +1,52 @@
+import {
+  DEFAULT_EMBEDDING_MODEL_ID,
+  EMBEDDING_DIMENSIONS,
+  getDashScopeConfig,
+} from '../../config/ai';
+
+interface EmbeddingApiResponse {
+  data?: Array<{
+    embedding?: number[];
+  }>;
+}
+
 export class EmbeddingService {
-  private dimension: number = 384;
+  private dimension: number = EMBEDDING_DIMENSIONS;
 
   async generateEmbedding(text: string): Promise<number[]> {
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-    const gatewayId = process.env.CLOUDFLARE_GATEWAY_ID || 'ai-engineer';
-    const providerSlug = 'workers-ai';
+    const dashScopeConfig = getDashScopeConfig();
 
-    if (accountId && apiToken) {
-      const gatewayUrl = `https://gateway.ai.cloudflare.com/v1/${accountId}/${gatewayId}/${providerSlug}/@cf/baai/bge-small-en-v1.5`;
+    if (dashScopeConfig) {
+      const embeddingsUrl = `${dashScopeConfig.baseUrl}/embeddings`;
       try {
-        const response = await fetch(gatewayUrl, {
+        const response = await fetch(embeddingsUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'cf-aig-authorization': `Bearer ${apiToken}`,
+            Authorization: `Bearer ${dashScopeConfig.apiKey}`,
           },
-          body: JSON.stringify({ text: [text] }),
+          body: JSON.stringify({
+            model: DEFAULT_EMBEDDING_MODEL_ID,
+            input: text,
+            dimensions: this.dimension,
+            encoding_format: 'float',
+          }),
         });
 
         if (response.ok) {
-          const payload = (await response.json()) as any;
-          const vector = payload.result?.data?.[0] || payload.data?.[0]?.embedding;
-          if (Array.isArray(vector) && vector.length > 0) {
+          const payload = (await response.json()) as EmbeddingApiResponse;
+          const vector = payload.data?.[0]?.embedding;
+          if (Array.isArray(vector) && vector.length === this.dimension) {
             return vector;
           }
+        } else {
+          const errorText = await response.text().catch(() => 'Unknown error');
+          console.warn(
+            `[EmbeddingService] DashScope embeddings error [${response.status}]: ${errorText}. Using fallback.`
+          );
         }
-      } catch (err) {
-        console.warn('[EmbeddingService] Cloudflare Gateway call failed, using deterministic fallback embedding.');
+      } catch {
+        console.warn('[EmbeddingService] DashScope embedding request failed, using deterministic fallback embedding.');
       }
     }
 
